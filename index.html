@@ -669,7 +669,7 @@
       <option value="asiamoney">Asiamoney (saham Indonesia/IHSG, semua timeframe, perlu proxy CORS)</option>
       <option value="pluang">Pluang (saham IDX, 5m/15m/30m hari ini + 1h/4h/1d/1w, tanpa API key)</option>
       <option value="investing">Investing.com (saham IDX, 5m/10m/15m/30m/1h/2h/4h/1d/1w, perlu proxy CORS)</option>
-      <option value="gabungan">Gabungan: Yahoo (histori) + Investing + Pluang (candle terbaru) + Asiamoney (cek candle baru) — saham IDX</option>
+      <option value="gabungan">Gabungan: Yahoo (histori) + Investing + Pluang + Stockbit (candle terbaru, perlu token) + Asiamoney (cek candle baru) — saham IDX</option>
       <option value="stockbit">Stockbit (saham IDX, 1m/5m/15m/30m/1h/2h/4h/1d/1w, PERLU login + token Bearer manual, expired ~24 jam)</option>
     </select>
   </label>
@@ -889,7 +889,7 @@
         <div id="bsSt" class="note" style="padding:0 0 6px">Klik "Ambil Broksum" untuk memuat. Stock ID Pluang dicari otomatis dari kode saham (bisa diisi manual), lalu diingat browser.</div>
     <div id="bsOut"></div>
   </div>
-  <div class="note">biquote mengambil harga dari feed MetaTrader 5 sebuah broker, jadi bisa sedikit berbeda dari TradingView. Simbol berlaku untuk biquote dan Twelve Data; Binance selalu PAXG/USDT (token emas). Yahoo Finance dipakai untuk saham Indonesia/IHSG (kode pakai akhiran .JK, mis. BBCA.JK, atau ^JKSE untuk indeks) maupun saham/indeks global lain — tanpa API key, tapi tanpa live tick/WebSocket (refresh tiap ~30 detik) dan candle 4h didekati dari agregasi candle 1h karena Yahoo tidak punya interval 4h asli. Stooq adalah alternatif saham Indonesia kalau Yahoo gagal/diblokir jaringan — gratis tanpa API key, tapi HANYA data harian (timeframe 1d). Kedua sumber ini mencoba lewat beberapa proxy CORS otomatis dengan timeout 8 detik per percobaan; kalau tetap gagal semua kemungkinan jaringan/ISP memblokir domain-domain tersebut. Candle mingguan di biquote dihitung dari candle harian. Marker pola candle hanya untuk candle yang sudah tutup: biru muda = bullish, merah muda = bearish, abu-abu = netral. Di tabel: Candle Run = candle yang sedang berjalan, Candle Cls = candle sebelumnya yang sudah tutup (hijau bullish, merah bearish, oranye netral). Pluang: saham IDX saja, timeframe 1h/4h/1d/1w plus 5m/15m/30m (hanya data hari ini, tanpa 1m); kode saham otomatis dipetakan ke Stock ID Pluang untuk URL .../ohlc/&lt;stockId&gt;, 4h dibentuk dari candle 1 jam (2 candle/hari). Gabungan: histori panjang dari Yahoo, candle terbaru disambung dari Pluang yang real-time, jadi grafik tidak tertinggal 10–15 menit; harga dipoll tiap ~8 detik dari Pluang. Kalau Pluang gagal / simbol indeks / timeframe 1m, otomatis hanya Yahoo. Bukan saran investasi.</div>
+  <div class="note">biquote mengambil harga dari feed MetaTrader 5 sebuah broker, jadi bisa sedikit berbeda dari TradingView. Simbol berlaku untuk biquote dan Twelve Data; Binance selalu PAXG/USDT (token emas). Yahoo Finance dipakai untuk saham Indonesia/IHSG (kode pakai akhiran .JK, mis. BBCA.JK, atau ^JKSE untuk indeks) maupun saham/indeks global lain — tanpa API key, tapi tanpa live tick/WebSocket (refresh tiap ~30 detik) dan candle 4h didekati dari agregasi candle 1h karena Yahoo tidak punya interval 4h asli. Stooq adalah alternatif saham Indonesia kalau Yahoo gagal/diblokir jaringan — gratis tanpa API key, tapi HANYA data harian (timeframe 1d). Kedua sumber ini mencoba lewat beberapa proxy CORS otomatis dengan timeout 8 detik per percobaan; kalau tetap gagal semua kemungkinan jaringan/ISP memblokir domain-domain tersebut. Candle mingguan di biquote dihitung dari candle harian. Marker pola candle hanya untuk candle yang sudah tutup: biru muda = bullish, merah muda = bearish, abu-abu = netral. Di tabel: Candle Run = candle yang sedang berjalan, Candle Cls = candle sebelumnya yang sudah tutup (hijau bullish, merah bearish, oranye netral). Pluang: saham IDX saja, timeframe 1h/4h/1d/1w plus 5m/15m/30m (hanya data hari ini, tanpa 1m); kode saham otomatis dipetakan ke Stock ID Pluang untuk URL .../ohlc/&lt;stockId&gt;, 4h dibentuk dari candle 1 jam (2 candle/hari). Gabungan: histori panjang dari Yahoo, candle terbaru disambung dari Pluang yang real-time, jadi grafik tidak tertinggal 10–15 menit; harga dipoll tiap ~8 detik dari Pluang. Kalau token Stockbit (Bearer) diisi di kolom atas (atau ekstensi Stockbit Running Trade Capture aktif), candle terbaru dari Stockbit (data resmi bursa) dipakai sebagai lapisan paling atas/akurat, menimpa Pluang; tanpa token, Gabungan tetap jalan seperti biasa (Yahoo+Investing+Pluang+Asiamoney) tanpa Stockbit. Kalau Pluang gagal / simbol indeks / timeframe 1m, otomatis hanya Yahoo. Bukan saran investasi.</div>
 </div>
 <aside class="side" id="side">
     <div class="tbox" id="boxCash"><h3 id="cashTitle">Posisi Harga vs MA</h3><div id="cash"></div></div>
@@ -926,7 +926,7 @@
 <div class="scGrid">
   <div id="scCfg">
     <div class="scBox"><h3>1. Data</h3>
-      <div class="fgrid"><label class="fld">Sumber <select id="scSrc"><option value="yahoo">Yahoo Finance</option><option value="investing">Investing.com (5m–1w, perlu ID Investing)</option><option value="gabungan" selected>Gabungan: Yahoo + Investing + Pluang (+ Asiamoney)</option><option value="asiamoney">Asiamoney (perlu proxy CORS)</option><option value="pluang">Pluang (1h/4h/1d/1w)</option><option value="stockbit">Stockbit (1m–1w, perlu token Bearer di kolom atas)</option></select></label>
+      <div class="fgrid"><label class="fld">Sumber <select id="scSrc"><option value="yahoo">Yahoo Finance</option><option value="investing">Investing.com (5m–1w, perlu ID Investing)</option><option value="gabungan" selected>Gabungan: Yahoo + Investing + Pluang + Stockbit (+ Asiamoney)</option><option value="asiamoney">Asiamoney (perlu proxy CORS)</option><option value="pluang">Pluang (1h/4h/1d/1w)</option><option value="stockbit">Stockbit (1m–1w, perlu token Bearer di kolom atas)</option></select></label>
       <label class="fld">Timeframe <select id="scTf"><option value="1w">1w (mingguan)</option><option value="1d" selected>1d (harian)</option><option value="4h">4h</option><option value="2h">2h</option><option value="1h">1h</option><option value="30m">30m</option><option value="15m">15m</option><option value="10m">10m</option><option value="5m">5m</option></select></label>
       <label class="fld">Paralel <input id="scPar" type="number" min="1" max="10" value="4"></label>
       <label class="fld">Tipe MA <select id="scMt"><option>SMA</option><option>EMA</option></select></label></div>
@@ -3002,7 +3002,7 @@ let gbNote='';
 // ---- Auto-chain untuk chart yang dibuka dari tab Running Trade: Stockbit -> Gabungan -> Yahoo ----
 let autoChain=false, chainNote='';
 const CHAIN_SRCS=['stockbit','gabungan','yahoo'];
-const CHAIN_LBL={stockbit:'Stockbit',gabungan:'Gabungan (Yahoo+Pluang)',yahoo:'Yahoo'};
+const CHAIN_LBL={stockbit:'Stockbit',gabungan:'Gabungan (Yahoo+Pluang+Stockbit)',yahoo:'Yahoo'};
 function chainSetSrc(v){ $('src').value=v; $('key').style.display=v==='twelve'?'':'none'; $('sbToken').style.display=v==='stockbit'?'':'none'; }
 function chainTimeout(p,ms,lbl){ return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout '+(ms/1000)+' dtk')),ms))]); }
 async function fetchChain(tf,my){
@@ -3032,35 +3032,42 @@ async function fetchGabungan(s,tf,limit,rangeOverride,soft){
   const pgP=canPg?(PG_INTRA[tf]?fetchPluangIntra(code,tf,limit,soft):fetchPluang(code,tf,limit,1,true,soft))
     :Promise.reject(new Error(isIdx?'indeks tidak ada di Pluang':'timeframe '+tf+' tidak ada di Pluang'));
   const invP=(INV_TF[tf]&&invIdVal())?fetchInvesting(tf,limit):Promise.reject(new Error(INV_TF[tf]?'ID Investing kosong':'timeframe '+tf+' tidak ada di Investing'));
-  const [yr,pr,ir]=await Promise.allSettled([fetchYahoo(ysym,tf,limit,rangeOverride),pgP,invP]);
+  const sbTok=($('sbToken').value||'').trim(), sbOk=!!(sbTok||sbx.ready);
+  const sbP=(!isIdx&&STEP[tf]&&sbOk)?fetchStockbit(code,tf,limit):Promise.reject(new Error(isIdx?'indeks tidak ada di Stockbit':!STEP[tf]?'timeframe '+tf+' tidak dikenal Stockbit':'token Stockbit kosong (opsional)'));
+  const [yr,pr,ir,sr]=await Promise.allSettled([fetchYahoo(ysym,tf,limit,rangeOverride),pgP,invP,sbP]);
   const hist=yr.status==='fulfilled'?yr.value:[], rec=pr.status==='fulfilled'?pr.value.slice():[];
+  const sbc=sr.status==='fulfilled'?sr.value.slice():[];
   let inv=ir.status==='fulfilled'?ir.value.slice():[], invTxt='';
   if(inv.length&&hist.length&&!invMatches(inv,hist)){ inv=[]; invTxt=' (Investing dibuang: harga tidak cocok dgn Yahoo, cek ID Investing)'; }
-  if(!hist.length&&!rec.length&&!inv.length) throw new Error('Gabungan gagal. Yahoo: '+(yr.reason&&yr.reason.message||'-')+' | Pluang: '+(pr.reason&&pr.reason.message||'-')+' | Investing: '+(ir.reason&&ir.reason.message||'-'));
-  // lapisan prioritas rendah -> tinggi: Yahoo < Investing < Pluang; tiap lapisan menggantikan sumber sebelumnya mulai dari candle pertamanya
+  if(!hist.length&&!rec.length&&!inv.length&&!sbc.length) throw new Error('Gabungan gagal. Yahoo: '+(yr.reason&&yr.reason.message||'-')+' | Pluang: '+(pr.reason&&pr.reason.message||'-')+' | Investing: '+(ir.reason&&ir.reason.message||'-')+' | Stockbit: '+(sr.reason&&sr.reason.message||'-'));
+  // lapisan prioritas rendah -> tinggi: Yahoo < Investing < Pluang < Stockbit (resmi bursa, kalau token tersedia); tiap lapisan menggantikan sumber sebelumnya mulai dari candle pertamanya
+  const lay=(base,L)=>{ const t0=L[0].time, tl=L[L.length-1].time; return base.filter(x=>x.time<t0).concat(L, base.filter(x=>x.time>tl)); };
+  let out, note;
   if(inv.length){
-    const lay=(base,L)=>{ const t0=L[0].time, tl=L[L.length-1].time; return base.filter(x=>x.time<t0).concat(L, base.filter(x=>x.time>tl)); };
-    let out=hist.length?lay(hist,inv):inv;
+    out=hist.length?lay(hist,inv):inv;
     if(rec.length){
       const hm=new Map(hist.map(x=>[x.time,x])); let ys=0, ps=0;
       rec.forEach(x=>{ const h=hm.get(x.time); if(h&&h.v>0&&x.v>0){ ys+=h.v; ps+=x.v; } });
       if(ps>0){ const k=ys/ps; if(k>=80&&k<=125) rec.forEach(x=>{ x.v=(x.v||0)*100; }); }
       out=lay(out,rec);
     }
-    gbNote=(hist.length?'Yahoo':'')+(hist.length?' + ':'')+'Investing: '+inv.length+' candle'+(rec.length?' + Pluang: '+rec.length+' candle terbaru':'');
-    return out.slice(-limit);
+    note=(hist.length?'Yahoo':'')+(hist.length?' + ':'')+'Investing: '+inv.length+' candle'+(rec.length?' + Pluang: '+rec.length+' candle terbaru':'');
+  } else if(rec.length&&hist.length){
+    // samakan satuan volume (Pluang kadang dalam lot, Yahoo dalam lembar) lewat candle yang tumpang tindih
+    const hm=new Map(hist.map(x=>[x.time,x])); let ys=0, ps=0;
+    rec.forEach(x=>{ const h=hm.get(x.time); if(h&&h.v>0&&x.v>0){ ys+=h.v; ps+=x.v; } });
+    if(ps>0){ const k=ys/ps; if(k>=80&&k<=125) rec.forEach(x=>{ x.v=(x.v||0)*100; }); }
+    out=lay(hist,rec);
+    note='Yahoo + Pluang: '+rec.length+' candle terbaru dari Pluang';
+  } else if(rec.length){ out=rec; note='Yahoo gagal, hanya Pluang ('+rec.length+' candle)'; }
+  else if(hist.length){ out=hist; note='Pluang tidak dipakai ('+(pr.reason&&pr.reason.message||'kosong')+'), hanya Yahoo'+invTxt; }
+  else { out=[]; note='Yahoo & Pluang gagal'+invTxt; }
+  if(sbc.length){
+    const had=out.length;
+    out=had?lay(out,sbc):sbc;
+    note=(had?note+' + ':'')+'Stockbit: '+sbc.length+' candle terbaru (resmi bursa)';
   }
-  if(!rec.length){
-    gbNote='Pluang tidak dipakai ('+(pr.reason&&pr.reason.message||'kosong')+'), hanya Yahoo'+invTxt;
-    return hist.slice(-limit);
-  }
-  if(!hist.length){ gbNote='Yahoo gagal, hanya Pluang ('+rec.length+' candle)'; return rec.slice(-limit); }
-  // samakan satuan volume (Pluang kadang dalam lot, Yahoo dalam lembar) lewat candle yang tumpang tindih
-  const hm=new Map(hist.map(x=>[x.time,x])); let ys=0, ps=0;
-  rec.forEach(x=>{ const h=hm.get(x.time); if(h&&h.v>0&&x.v>0){ ys+=h.v; ps+=x.v; } });
-  if(ps>0){ const k=ys/ps; if(k>=80&&k<=125) rec.forEach(x=>{ x.v=(x.v||0)*100; }); }
-  const t0=rec[0].time, out=hist.filter(x=>x.time<t0).concat(rec);
-  gbNote='Yahoo + Pluang: '+rec.length+' candle terbaru dari Pluang';
+  gbNote=note;
   return out.slice(-limit);
 }
 // ---------- MTF untuk Yahoo / Stooq: diambil di latar belakang, di-cache per timeframe ----------
@@ -3551,18 +3558,22 @@ async function liveTickYSA(){
     if(src==='yahoo') nw=await fetchYahoo(sym(),tf,3);
     else if(src==='investing'){ if(!INV_TF[tf]) return; nw=await fetchInvesting(tf,3); }
     else if(src==='gabungan'){
-      const s0=sym(), code=s0.replace(/\.JK$/,''), am=asiamoneyMeta();
-      const pP=(/^\^/.test(s0)||!/^[A-Z]{4}$/.test(code)||(!PG_TF[tf]&&!PG_INTRA[tf]))
-        ?fetchYahoo(/^\^/.test(s0)?s0:code+'.JK',tf,3)
+      const s0=sym(), code=s0.replace(/\.JK$/,''), am=asiamoneyMeta(), isIdx0=/^\^/.test(s0);
+      const pP=(isIdx0||!/^[A-Z]{4}$/.test(code)||(!PG_TF[tf]&&!PG_INTRA[tf]))
+        ?fetchYahoo(isIdx0?s0:code+'.JK',tf,3)
         :fetchPluang(code,tf,3,PG_INTRA[tf]?null:1,true,true);   // candle terbaru langsung dari Pluang (tanpa delay)
       const amP=am?fetchAsiamoney(am.symbol,am.market,tf,3):Promise.reject();
       const ivP=(INV_TF[tf]&&invIdVal())?fetchInvesting(tf,3):Promise.reject();
-      const [pr,ar,ir]=await Promise.allSettled([pP,amP,ivP]);   // Pluang & Asiamoney dicek BARENGAN (paralel), bukan bergantian, biar gak nambah delay
+      const sbTok0=($('sbToken').value||'').trim();
+      const sbP0=(!isIdx0&&STEP[tf]&&(sbTok0||sbx.ready))?fetchStockbitLive(s0,tf):Promise.reject();
+      const [pr,ar,ir,sbr]=await Promise.allSettled([pP,amP,ivP,sbP0]);   // Pluang, Asiamoney & Stockbit dicek BARENGAN (paralel), bukan bergantian, biar gak nambah delay
       nw=pr.status==='fulfilled'?pr.value:[];
       // Investing: dipakai hanya kalau cocok dgn harga chart yg sedang tampil (jaga-jaga ID salah) dan ada candle lebih baru
-      if(ir.status==='fulfilled'&&ir.value&&ir.value.length&&invMatches(ir.value,cache.d)) nw=(nw&&nw.length)?(/^\^/.test(s0)?scMerge(nw,ir.value):scMerge(ir.value,nw)):ir.value;   // indeks: Yahoo (tertunda) di bawah, Investing menimpa; saham: Pluang (real-time) menimpa Investing
+      if(ir.status==='fulfilled'&&ir.value&&ir.value.length&&invMatches(ir.value,cache.d)) nw=(nw&&nw.length)?(isIdx0?scMerge(nw,ir.value):scMerge(ir.value,nw)):ir.value;   // indeks: Yahoo (tertunda) di bawah, Investing menimpa; saham: Pluang (real-time) menimpa Investing
       // Asiamoney cuma dipakai kalau benar-benar ada candle yang lebih baru dari Yahoo/Pluang; kalau tidak, diabaikan
       if(ar.status==='fulfilled'&&ar.value&&ar.value.length) nw=(nw&&nw.length)?scMerge(nw,ar.value):ar.value;
+      // Stockbit (resmi bursa, kalau token/ekstensi tersedia): selalu jadi lapisan teratas, paling akurat & real-time
+      if(sbr.status==='fulfilled'&&sbr.value&&sbr.value.length) nw=(nw&&nw.length)?scMerge(nw,sbr.value):sbr.value;
     }
     else if(src==='pluang'){ if(!PG_TF[tf]&&!PG_INTRA[tf]) return; nw=await fetchPluang(sym(),tf,3,PG_INTRA[tf]?null:1,true,true); }
     else{
