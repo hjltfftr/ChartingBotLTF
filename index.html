@@ -5443,6 +5443,26 @@ const SC_F=[
     if(!hits.length) return null;
     hits.sort((a,b)=>a.d-b.d); const h=hits[0], names=hits.map(x=>'MA'+x.n).join(', ');
     return scOK(`Tertahan di ${names} (${h.d.toFixed(1)}%)`,[scU(names,'up',h.n),scU(scFp(h.v),'',h.v),scU(scSg(h.d),'',h.d),scU(scWhen(h.j),'',h.j)]); }},
+ {id:'upMenuju',name:'📈 MA uptrend · harga menuju MA di atasnya',short:'Uptrend→MA',cols:['MA uptrend','MA tujuan','Jarak ke tujuan','Menyempit'],
+  ds:'MA pendek naik dan tersusun naik, harga di atasnya, sedang naik mendekati MA terdekat yang masih di atas harga.',
+  p:[{k:'up',l:'MA yang harus uptrend (pisah koma)',t:'text',v:'5,10'},
+     {k:'tgt',l:'MA tujuan (pisah koma)',t:'text',v:'20,50,100,200'},
+     {k:'k',l:'Banding dengan k candle lalu',v:3,min:1},
+     {k:'dist',l:'Jarak maks ke MA tujuan %',v:8,st:0.5,min:0},
+     {k:'min',l:'Jarak minimal %',v:0.5,st:0.5,min:0}],
+  run(c,p,H){ const cl=H.closes(c),L=cl.length-1,j=L-p.k,px=cl[L]; if(j<0) return null;
+    const list=t=>[...new Set(String(t).split(/[^0-9]+/).map(Number).filter(n=>n>1))].sort((a,b)=>a-b);
+    const up=list(p.up); if(!up.length) return null;
+    let prev=Infinity;
+    for(const n of up){ const m=H.ma(cl,n);
+      if(m[L]==null||m[j]==null||!(m[L]>m[j])||px<m[L]||m[L]>prev) return null;   // naik, di bawah harga, susunan pendek >= panjang
+      prev=m[L]; }
+    const t=list(p.tgt).map(n=>({n,m:H.ma(cl,n)})).filter(x=>x.m[L]!=null&&x.m[L]>px).sort((a,b)=>a.m[L]-b.m[L])[0];
+    if(!t||t.m[j]==null||!(px>cl[j])) return null;
+    const T=t.m[L], d=(T/px-1)*100, d0=(t.m[j]/cl[j]-1)*100;
+    if(d>p.dist||d<p.min||!(d<d0)) return null;
+    const nm='MA'+up.join('/')+' naik', nr=d0.toFixed(1)+'% → '+d.toFixed(1)+'%';
+    return scOK(`${nm}, menuju MA${t.n} (${d.toFixed(1)}%)`,[scU(nm,'up'),scU(`MA${t.n} ${scFp(T)}`,'',t.n),scU(scSg(d),'',d),scU(nr,'up',d0-d)]); }},
  {id:'cross',name:'Cross antar MA',short:'Cross MA',cols:['Sinyal','Muncul'],ds:'MA a memotong MA b dalam N candle terakhir',
   p:[{k:'dir',l:'Arah',o:['golden','death'],v:'golden'},{k:'a',l:'MA a',v:5},{k:'b',l:'MA b',v:20},{k:'w',l:'dlm candle',v:3}],
   run(c,p,H){ const cl=H.closes(c),A=H.ma(cl,p.a),B=H.ma(cl,p.b),L=cl.length-1;
