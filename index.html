@@ -5887,6 +5887,47 @@ const SC_F=[
     const m=hit[0], ago=L-m.last, when=ago?ago+' candle lalu':'candle ini';
     return scOK(`${m.kind} (${m.bull?'Bull':'Bear'}, ${m.confirmed?'Confirmed':'Pending'}) · ${when}`,
       [scU(m.kind,m.bull?'up':'down'),scU(m.confirmed?'Confirmed':'Pending',m.confirmed?(m.bull?'up':'down'):'warn')]); }},
+ {id:'prz',name:'🎯 Harga sedang di PRZ (pola harmonik)',short:'Di PRZ',cols:['Pola','PRZ','Posisi harga','Status'],
+  ds:'Close terakhir berada di dalam (atau sangat dekat) Potential Reversal Zone pola harmonik XABCD.',
+  p:[{k:'pat',l:'Pola',o:['Semua','Bat','Butterfly','Shark','Cypher','Crab','Deep Crab','Gartley','Alt Bat'],v:'Semua'},
+     {k:'arah',l:'Arah',o:['bullish','bearish','keduanya'],v:'bullish'},
+     {k:'tol',l:'Toleransi di luar PRZ %',v:1,st:0.5,min:0},
+     {k:'w',l:'Titik C/D muncul dlm N candle terakhir',v:30,min:1}],
+  run(c,p,H){
+    if(c.length<60) return null;
+    const Sx={mult:2,atrP:50,zmax:20,zmin:3,rt:true,share:2,slR:0.03,slU:0.03,tE:.382,tL:1.618,pur:false,fE:false,fL:false,leg:true,lmin:3,lminR:.25,lmaxR:3,lcd:3,dd:true,bars:300};
+    const n=c.length, hc=Math.min(1000,n), off=n-hc, w=c.slice(off);
+    const o=w.map(x=>x.open), hh=w.map(x=>x.high), ll=w.map(x=>x.low), cl=w.map(x=>x.close);
+    const peaks=Array(hc).fill(0), troughs=Array(hc).fill(0);
+    let lpi,lti,ev; try{
+      hZigZag(o,hh,ll,cl,peaks,troughs,Sx);
+      lpi=hfnz(hc-1,peaks); lti=hfnz(hc-1,troughs);
+      if(lpi==null||lti==null) return null;
+      ev=hEvents(off,o,cl,peaks,troughs);
+    }catch(e){ return null; }
+    let endsT=lti>lpi;
+    if(lti===lpi){ const z=hzzDir(lpi,peaks,troughs); if(z===-1) endsT=true; else if(z===1) endsT=false; }
+    const lpa=off+lpi, lta=off+lti, cur=n-1, start=Math.max(off,cur-Sx.bars);
+    const conf=[],trans=[],proj=[],ahead=[],over=[];
+    try{
+      HP_PATS.forEach((pat,pi)=>{
+        if(p.pat!=='Semua'&&pat.name!==p.pat) return;
+        const m=[],u=[],ov=[];
+        hFind(Sx,pat,pi,start,cur,lpa,lta,ev,m,u,ov);
+        hProcess(Sx,pat,m,u,ov,lpa,lta,endsT,conf,trans,proj,ahead,over);
+      });
+      if(Sx.dd){ hDedupe(Sx,conf,false); hDedupe(Sx,trans,false); hDedupe(Sx,proj,true); hDedupe(Sx,ahead,true); }
+    }catch(e){ return null; }
+    const cutoff=n-1-p.w, px=cl[hc-1], t=p.tol/100;
+    const pool=[...[...conf,...trans].map(m=>({m,bar:m.di,st:'D terbentuk'})),...[...proj,...ahead].map(m=>({m,bar:m.ci,st:'Proyeksi'}))]
+      .map(x=>Object.assign(x,{lo:Math.min(x.m.nearD,x.m.farD),hi:Math.max(x.m.nearD,x.m.farD)}))
+      .filter(x=>x.bar>=cutoff&&(p.arah==='keduanya'||(p.arah==='bullish')===x.m.bull)&&px>=x.lo*(1-t)&&px<=x.hi*(1+t));
+    if(!pool.length) return null;
+    const dist=x=>px>x.hi?(px/x.hi-1)*100:px<x.lo?(px/x.lo-1)*100:0;
+    pool.sort((x,y)=>Math.abs(dist(x))-Math.abs(dist(y))||y.bar-x.bar);
+    const x=pool[0], d=dist(x), nm=HP_PATS[x.m.pi].name+(x.m.bull?' Bull':' Bear');
+    const zone=scFp(x.lo)+' - '+scFp(x.hi), pos=d?'Dekat ('+scSg(d)+')':'Di dalam';
+    return scOK(`Di PRZ ${nm} ${zone} · ${pos}`,[scU(nm,x.m.bull?'up':'down'),scU(zone,'',x.lo),scU(pos,d?'warn':'up',Math.abs(d)),scU(x.st,'')]); }},
  {id:'harmPat',name:'Pola Harmonik (Bat, Gartley, Crab, Butterfly, Shark, Cypher, Deep Crab, Alt Bat)',short:'Pola Harmonik',cols:['Pola','Status'],
   ds:'Mendeteksi pola harmonik Fibonacci XABCD (sama seperti tab Charting > Pola Harmonik) dari swing ZigZag, lalu menyaring saham yang punya pola tsb dalam N candle terakhir.',
   p:[{k:'pat',l:'Pola',o:['Semua','Bat','Butterfly','Shark','Cypher','Crab','Deep Crab','Gartley','Alt Bat'],v:'Semua'},
