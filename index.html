@@ -8,7 +8,8 @@
 <script>(function(){var t="standard";try{var v=localStorage.getItem("ui_theme");if(v==="dark"||v==="light"||v==="standard")t=v;}catch(e){}document.documentElement.setAttribute("data-theme",t);var m={standard:"#0a1017",dark:"#090c10",light:"#ffffff"}[t];document.getElementById("metaTheme").setAttribute("content",m);})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" as="script" href="lib/lightweight-charts.js">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   /* ===== TEMA: Standar (navy + amber), Gelap (charcoal + emerald), Terang (putih + emerald) ===== */
   :root,:root[data-theme="standard"]{
@@ -10254,6 +10255,7 @@ applyChartTheme(false);
 })();
 }
 </script>
+<script src="lib/lightweight-charts.js"></script>
 <script>
 (function(){
   var f='/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js';
@@ -10392,6 +10394,9 @@ applyChartTheme(false);
     if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.tbox>h3')){ e.preventDefault(); toggle(e.target); }
   });
 })();
+</script>
+<script>
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){ window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
 </script>
 </body>
 </html>
